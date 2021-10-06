@@ -1,5 +1,3 @@
-# Developer Documentation
-
 ## Introduction
 
 This document is a short piece of documentation to help future developers of the project hoping to build on this codebase.
