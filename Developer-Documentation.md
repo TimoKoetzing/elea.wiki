@@ -59,7 +59,30 @@ had its own html page, but now that all pages have been merged into one it shoul
 
 ## How `main.js` works
 
+`main.js` is where most of the application code is located. At the top of the file are a number of functions that implement various
+utilities, such as copying the workspace to xml, pasting xml into the workspace, downloading log files, etc. Most of these functions are triggered
+by options in the header. These functions should all be very self explanatory.
+
+Within these functions there is a section that declares various variables that will be used by other parts of the application.
+These variables are used for modifying the elements seen on screen, and for injecting Blockly code into the workspace.
+
+Most work happens in the `runCode()` function. This function generates the Javascript code (using the `getCode()` function), and
+adds various extra code in the form of text strings. This code is primarily used for logging, which has mostly been disabled.
+It also includes the code to load the MessageHandler.js script.
+
+This text string is loaded into a web worker, and run in a separate thread. Console output, and other future log messages,
+are sent to the original thread through the message passing system. `main.js` handles messages coming from the worker
+with the `handleMessageFromWorker()` function, which currently is only used to output print statements to the console
+output area on the page.
+
+This document also used to contain a different run implementation using JSInterpreter, which provided the primary
+benefit of allowing user to 'step' through the code one block at a time. This has been removed, because JSInterpreter
+does not support new ES6 javascript features, but there is likely still some leftover pieces of code in this file, or other
+parts of the project.
+
 ## Multi-Threading
+
+### Known Issues
 
 ## Blockly finicky stuff
 
