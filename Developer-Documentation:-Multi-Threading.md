@@ -71,5 +71,32 @@ Generally, the data field can contain anything that can be converted to JSON for
 This should be able to handle any variables created in Elea, but see [this](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm)
 page for a more detailed account of what is and isn't supported.
 
+The destination id is handed to the message constructor, while the source is actually filled in by the receiving thread.
+Each individual worker has its own event listener in the parent thread. To ensure that there is no chance of the source being missing,
+each individual handler is setup to fill in the source id before handing the message to the `handleIncomingMessage()` function.
+These handlers are defined in the `createThread()` function.
+
+The `sources` array is also updated inside the handlers. New sources are added to the front of the array, so the original source is
+the last element.
+
+## Constructor
+
+`new Message(destination, data, ctrl)`
+
+Destination and data are required. The ctrl argument can be ignored, in which case the message is treated as normal.
+
+## Ctrl Codes
+
+| code   | data_type  | description                                                                             |
+|--------|------------|-----------------------------------------------------------------------------------------|
+| print  | string     | a string to print to the console - these messages are forwarded to the workspace thread |
+| log    | log_object | a log object - these messages are forwarded to the workspace thread                     |
+| import | string     | a variable import request - must send the name of the variable to import                |
+
+`print` and `log` codes are just to ensure that the message is sent up the chain of threads to the original workspace thread,
+it also tells the workspace thread how to process the data. The `import` message only goes to the parent, and the response is
+sent as a normal message; it does not have the import code itself.
+
+Normal messages have a `null` code, and these messages are added to the standard message buffer.
 
 # Creating the Child Threads
