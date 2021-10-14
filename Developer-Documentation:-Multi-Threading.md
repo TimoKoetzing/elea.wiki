@@ -57,5 +57,19 @@ The `async-await` branch of this repository has some experiments with this conce
 # `MessageHandler.js`
 
 # Message Format
+Each message is an object with the following fields:
+
+| key         | type   | description                                         |
+|-------------|--------|-----------------------------------------------------|
+| data        | any    | the data being passed between threads               |
+| source      | number | the id of the sending thread                        |
+| destination | number | the id of the receiving thread                      |
+| ctrl        | string | a control code for special messages                 |
+| sources     | array  | a list of all threads that have handled the message |
+
+Generally, the data field can contain anything that can be converted to JSON format, which includes most objects.
+This should be able to handle any variables created in Elea, but see [this](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm)
+page for a more detailed account of what is and isn't supported.
+
 
 # Creating the Child Threads
