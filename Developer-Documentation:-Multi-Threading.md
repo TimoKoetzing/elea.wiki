@@ -1,10 +1,6 @@
-## Overview
+# Overview
 
-### User Perspective
-The multi-threading system is designed around [web workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers).
-A thread block will create a new web worker from a code string and run that worker in a separate thread, each of these threads is able to communicate
-with the thread that created it using asynchronous messages.
-
+## User Perspective
 The thread blocks in Elea are designed to run a series of provided blocks in x number of threads, these blocks are placed inside
 the thread block similar to how loop blocks work.
 Once all the interior blocks have been run the thread returns the value specified in the `save` field to the original thread, which saves
@@ -24,4 +20,23 @@ the parent.
 
 [[images/import_block.png]]
 
-### Developer Perspective
+## Developer Perspective
+The multi-threading system is designed around [web workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers).
+A thread block will create a new web worker from a code string and run that worker in a separate thread, each of these threads is able to communicate
+with the thread that created it using asynchronous messages.
+
+All of the message handling code is stored in the `MessageHandler.js` file. This file the sending and receiving of messages, the redirection
+of logging messages to the workspace page, and the creation and deletion of threads. Each worker, including the main thread, loads `MessageHandler.js`,
+which defines the `Handler` variable that workers can use to access the message handling functions.
+
+As the messages are passed between workers asynchronously, there is a need to pause the main thread until child threads return a value.
+This is accomplished with [generator functions](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/function*),
+which the entire main program is wrapped around.
+
+# The Generator Function
+
+# `MessageHandler.js`
+
+# Message Format
+
+# Creating the Child Threads
