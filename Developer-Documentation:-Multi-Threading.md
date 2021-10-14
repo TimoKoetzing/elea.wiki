@@ -1,5 +1,3 @@
-# Multi-Threading Documentation
-
 ## Overview
 
 ### User Perspective
