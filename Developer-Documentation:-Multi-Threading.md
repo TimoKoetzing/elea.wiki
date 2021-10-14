@@ -34,6 +34,25 @@ This is accomplished with [generator functions](https://developer.mozilla.org/en
 which the entire main program is wrapped around.
 
 # The Generator Function
+The generator function code is created by the `elea_init` block, the custom block that acts as the only way to initialise code.
+It is important that all blocks that are executed are inside the generator function to ensure that everything executes synchronously.
+It is for this reason that all floating (or 'unplugged') blocks are disabled, which is done using the 
+`workspace.addChangeListener(Blockly.Events.disableOrphans)` line in `main.js`. 
+
+The following image shows how code is inserted into the generator function:
+
+[[images/generator_block_and_code.png]]
+
+`main` must be saved globally so that the message handler can resume the function once a message is received.
+
+## Normal Function Blocks
+Normal function blocks are provided by Blockly, and are not generators. This naturally means that they cannot be paused and resumed, and hence
+the multi-threading blocks will not work with them. In order to avoid this the threading blocks have been modified to automatically disable
+themselves and print a warning if they are placed inside a function. If one wanted to add the ability to place thread blocks inside functions
+they would need to modify the code generators for functions to declare generator or [async](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function)
+functions instead of normal ones, and to modify the function call block generators to also be able to handle said functions. The default definitions
+can be found [here](https://github.com/google/blockly/blob/master/generators/javascript/procedures.js), and would not be difficult to modify.
+The `async-await` branch of this repository has some experiments with this concept.
 
 # `MessageHandler.js`
 
