@@ -87,11 +87,12 @@ Destination and data are required. The ctrl argument can be ignored, in which ca
 
 ## Ctrl Codes
 
-| code   | data_type  | description                                                                             |
-|--------|------------|-----------------------------------------------------------------------------------------|
-| print  | string     | a string to print to the console - these messages are forwarded to the workspace thread |
-| log    | log_object | a log object - these messages are forwarded to the workspace thread                     |
-| import | string     | a variable import request - must send the name of the variable to import                |
+| code      | data_type  | description                                                                             |
+|-----------|------------|-----------------------------------------------------------------------------------------|
+| print     | string     | a string to print to the console - these messages are forwarded to the workspace thread |
+| log       | log_object | a log object - these messages are forwarded to the workspace thread                     |
+| import    | string     | a variable import request - must send the name of the variable to import                |
+| terminate |            | tells the main thread to terminate the worker - the workspace uses this to detect when the Blockly code is complete|
 
 `print` and `log` codes are just to ensure that the message is sent up the chain of threads to the original workspace thread,
 it also tells the workspace thread how to process the data. The `import` message only goes to the parent, and the response is
