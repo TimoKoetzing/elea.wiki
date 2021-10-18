@@ -54,7 +54,36 @@ functions instead of normal ones, and to modify the function call block generato
 can be found [here](https://github.com/google/blockly/blob/master/generators/javascript/procedures.js), and would not be difficult to modify.
 The `async-await` branch of this repository has some experiments with this concept.
 
-# `MessageHandler.js`
+# The MessageHandler
+## Overview
+`MessageHandler.js` contains the code for the `Messagehandler` object, which manages threads, and the messages sent between them, as well as
+definitions for `Message` and `RecvRequest` objects.
+
+The main logic flow of the message handler can be seen in the diagram below. Each thread has its own message handler, which keeps a queue of
+messages from different sources and a record of the latest receive request. If an incoming message has not been requested by stored recvRequest, then the message is put in the queue. When a recvRequest is made, the handler will check if there is a message queued from the requested source
+thread and, if not, will record the pending recvRequest.
+
+[[images/messagehandler.png]]
+
+## Variables
+
+| name             | type                         | description                                                                    |
+|------------------|------------------------------|--------------------------------------------------------------------------------|
+| THREAD_ID        | number                       | static ID of the thread, as received from the parent thread on thread creation |
+| PARENT_ID        | number                       | a static ID that represents the ID of the parent thread                        |
+| ANY_CHILD_SOURCE | number                       | a static ID that represents when the source of a message can be from any child |
+| idCounter        | number                       | a counter used to assign IDs to new threads                                    |
+| pendingRequest   | recvRequest                  | the pending receive request - is null if there is no pending request           |
+| messageBuffer    | Map<number,Queue\<Message\>> | the buffer for queued messages - each source thread is assigned its own queue  |
+| threadMap        | Map<number,Worker>           | a map to store the worker objects                                              |
+
+## Methods
+
+
+
+## Thread IDs
+
+
 
 # Message Format
 Each message is an object with the following fields:
@@ -99,5 +128,7 @@ it also tells the workspace thread how to process the data. The `import` message
 sent as a normal message; it does not have the import code itself.
 
 Normal messages have a `null` code, and these messages are added to the standard message buffer.
+
+# recvRequest Format
 
 # Creating the Child Threads
