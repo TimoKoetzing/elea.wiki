@@ -79,11 +79,22 @@ thread and, if not, will record the pending recvRequest.
 
 ## Methods
 
-
+| name                  | args        | returns | description                                                                     |
+|-----------------------|-------------|---------|---------------------------------------------------------------------------------|
+| sendMessage           | Message     | -       | Sends the given Message Object to the desired thread                            |
+| handleIncomingMessage | Message     | -       | Processes in incoming message                                                   |
+| recvRequest           | RecvRequest | -       | Processes the given RecvRequest object                                          |
+| createThread          | string      | number  | creates a new Worker using the given string - returns the new id                |
+| removeThread          | number      | -       | terminates the thread with the given ID and removes associated data in the maps |
+| resetThreadIds        | -           | -       | Resets the ID counter to 1 - new threads start counting at 1 again              |
 
 ## Thread IDs
-
-
+It is important to understand how thread IDs are assigned in order to understand how messages are routed.
+Unlike what what might be assumed, thread IDs are not unique across all threads in the system, instead the ID represents a unique
+*child* of a particular thread. This is because web workers can not directly message each-other, they can only message their parent thread,
+and their child threads. It may be easier to think of each thread being part of two relationship groups; it is in a relationship with its parent thread and by extension its siblings created by that parent, and it is also in a relationship with the child threads it has created. These two
+groups cannot communicate with each other, hence each group has its own 'set' of IDs, and the current thread will be represented by a different ID
+in each set.
 
 # Message Format
 Each message is an object with the following fields:
