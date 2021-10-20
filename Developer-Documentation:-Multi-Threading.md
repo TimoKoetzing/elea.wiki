@@ -43,7 +43,9 @@ The following image shows how code is inserted into the generator function:
 
 [[images/generator_block_and_code.png]]
 
-`main` must be saved globally so that the message handler can resume the function once a message is received.
+The generator must be called `main` and it must be saved globally so that the message handler can resume the function once a message is received.
+`main.next()` is what actually starts the execution of the generator, but when creating child threads with `Handler.createThread()` it is advised
+that you not use this, the MessageHandler will automatically run main once the THREAD_ID has been received. See [Thread IDs](#thread-ids)
 
 ## Normal Function Blocks
 Normal function blocks are provided by Blockly, and are not generators. This naturally means that they cannot be paused and resumed, and hence
@@ -79,14 +81,18 @@ thread and, if not, will record the pending recvRequest.
 
 ## Methods
 
-| name                  | args        | returns | description                                                                     |
-|-----------------------|-------------|---------|---------------------------------------------------------------------------------|
-| sendMessage           | Message     | -       | Sends the given Message Object to the desired thread                            |
-| handleIncomingMessage | Message     | -       | Processes in incoming message                                                   |
-| recvRequest           | RecvRequest | -       | Processes the given RecvRequest object                                          |
-| createThread          | string      | number  | creates a new Worker using the given string - returns the new id                |
-| removeThread          | number      | -       | terminates the thread with the given ID and removes associated data in the maps |
-| resetThreadIds        | -           | -       | Resets the ID counter to 1 - new threads start counting at 1 again              |
+| name                  | args        | returns | async | description                                                                     |
+|-----------------------|-------------|---------|-------|---------------------------------------------------------------------------------|
+| sendMessage           | Message     | -       | no    | Sends the given Message Object to the desired thread                            |
+| handleIncomingMessage | Message     | -       | -     | Processes in incoming message                                                   |
+| recvRequest           | RecvRequest | -       | yes   | Processes the given RecvRequest object                                          |
+| createThread          | string      | number  | no    | creates a new Worker using the given string - returns the new id                |
+| removeThread          | number      | -       | no    | terminates the thread with the given ID and removes associated data in the maps |
+| resetThreadIds        | -           | -       | no    | Resets the ID counter to 1 - new threads start counting at 1 again              |
+| receiveId             | -           | -       | yes   | pauses execution until the THREAD_ID is received                                |
+
+Messages marked async expect that the main function be yielded after they are run. For example: `yield( recvRequest(new RecvRequest(...)) )`.
+Non-async functions should be called normally, and `handleIncomingMessage` should not be called at all, it should only by triggered by incoming messages from worker message handlers, and it expects that the main function has already yielded.
 
 ## Thread IDs
 It is important to understand how thread IDs are assigned in order to understand how messages are routed.
@@ -97,16 +103,19 @@ groups cannot communicate with each other, hence each group has its own 'set' of
 in each set.
 
 In any one set, the parent thread always has the ID defined by the `Handler.PARENT_ID` value, which is `0` by default. The children
-threads in a set are assigned an ID by their parent on thread creation. This ID is sent via a normal message to the child during the
-`Handler.createThread` function, but it is the responsibility of the coder to actually ensure that they are receiving this message.
-Due to the asynchronous nature of messaging, the main function will be run before the id message is processed, therefore the coder needs to
-ensure that the message is received before they need to use the thread ID. Each Handler object maintains an `idCounter` variable to ensure that
+threads in a set are assigned an ID by their parent on thread creation. Each Handler object maintains an `idCounter` variable to ensure that
 their children all have unique IDs, however the `resetThreadIds()` function can be used to reset the number to 1, which is what is done in
 the Elea blocks since it is guaranteed that no more threads will be created until all the existing threads are deleted.
+This ID is sent via a special `id` message to the child during the
+`Handler.createThread` function, and the message will be automatically used to populate the `THREAD_ID` field.
+However, due to the asynchronous nature of messaging, it is possible that the main function will be run before the id message is processed; therefore, 
+the coder needs to ensure that the message is received before they need to use the thread ID.
+The recommended way to do this is to just not run `main.next()` on thread creation, the message handler will automatically run this once the ID has
+been received. However, there is an alternative through the `Handler.receiveId()` function, which ensures
+that the THREAD_ID is received before continuing. This should be run using the following line: `yield(Handler.receiveId())`.
 
 It should be noted that the message handler is designed in such a way that no thread actually needs to know its own ID in order to function.
-This means that if the user does not correctly receive or store the thread ID in the `Handler.THREAD_ID` field, the functionality of the message handler
-is not affected. The reason for this is how messages are treated; when receiving a message from a child the thread always knows the thread is
+The reason for this is how messages are treated; when receiving a message from a child the thread always knows the thread is
 addressed to them if the destination was set to `PARENT_ID` and if the message is from the parent it must be for them, because the parent knows all
 the IDs of its children. However, the real magic is how the `source` fields of messages are defined. This field is vital in order for a thread
 to send a response to another message, and to record which thread is printing to the console. To ensure that threads do not need to know their ID,
@@ -168,6 +177,7 @@ Destination and data are required. The ctrl argument can be ignored, in which ca
 | print     | string     | a string to print to the console - these messages are forwarded to the workspace thread |
 | log       | log_object | a log object - these messages are forwarded to the workspace thread                     |
 | import    | string     | a variable import request - must send the name of the variable to import                |
+| id        | number     | an ID message sent from the parent to the child on thread creation - used to fill in the `Handler.THREAD_ID` field |
 | terminate |            | tells the main thread to terminate the worker - the workspace uses this to detect when the Blockly code is complete|
 
 `print` and `log` codes are just to ensure that the message is sent up the chain of threads to the original workspace thread,
