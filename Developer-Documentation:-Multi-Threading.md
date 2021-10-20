@@ -96,6 +96,42 @@ and their child threads. It may be easier to think of each thread being part of 
 groups cannot communicate with each other, hence each group has its own 'set' of IDs, and the current thread will be represented by a different ID
 in each set.
 
+In any one set, the parent thread always has the ID defined by the `Handler.PARENT_ID` value, which is `0` by default. The children
+threads in a set are assigned an ID by their parent on thread creation. This ID is sent via a normal message to the child during the
+`Handler.createThread` function, but it is the responsibility of the coder to actually ensure that they are receiving this message.
+Due to the asynchronous nature of messaging, the main function will be run before the id message is processed, therefore the coder needs to
+ensure that the message is received before they need to use the thread ID. Each Handler object maintains an `idCounter` variable to ensure that
+their children all have unique IDs, however the `resetThreadIds()` function can be used to reset the number to 1, which is what is done in
+the Elea blocks since it is guaranteed that no more threads will be created until all the existing threads are deleted.
+
+It should be noted that the message handler is designed in such a way that no thread actually needs to know its own ID in order to function.
+This means that if the user does not correctly receive or store the thread ID in the `Handler.THREAD_ID` field, the functionality of the message handler
+is not affected. The reason for this is how messages are treated; when receiving a message from a child the thread always knows the thread is
+addressed to them if the destination was set to `PARENT_ID` and if the message is from the parent it must be for them, because the parent knows all
+the IDs of its children. However, the real magic is how the `source` fields of messages are defined. This field is vital in order for a thread
+to send a response to another message, and to record which thread is printing to the console. To ensure that threads do not need to know their ID,
+the source field if a message is not set by the sending thread, but by the receiving thread. This is possible due to the ability to set unique
+message handler functions for each worker, when the workers are created we define a custom handler function that sets the source field of the message
+to that of the newly created thread, and then passes the message to the standard `Handler.handleIncomingMessage()` function.
+
+Here is a simplified version of the described code:
+
+```javascript
+    let id = this.idCounter++;
+    let newThread = new Worker(initialiser);
+
+    // ensure that messages from this thread specify the correct source
+    newThread.addEventListener("message", function(msg) {
+        msg.data.source = id;
+        msg.data.sources.unshift(id);
+
+        Handler.handleIncomingMessage(msg.data);
+    });
+```
+
+Thanks to this the THREAD_ID field is not actually required for any of the functionality of the MessageHandler, but is it used by the Elea `thread_id`
+block, which makes it important to store correctly anyway.
+
 # Message Format
 Each message is an object with the following fields:
 
