@@ -186,6 +186,17 @@ sent as a normal message; it does not have the import code itself.
 
 Normal messages have a `null` code, and these messages are added to the standard message buffer.
 
-# recvRequest Format
+# RecvRequest Format
+A RecvRequest is an object with the following fields:
+
+| key         | type   | description                                         |
+|-------------|--------|-----------------------------------------------------|
+| source      | number | the id of the thread to receive from                |
+
+The source can be a specific unique ID, or it can be a group ID. Currently there is only one group ID, the `Handler.ANY_CHILD_SOURCE` group, which
+represents any child of the current thread, and which is used by the `thread_run_limited` block in Elea.
+
+## Constructor
+`new RecvRequest(source)`
 
 # Creating the Child Threads
