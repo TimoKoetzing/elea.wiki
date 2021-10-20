@@ -199,4 +199,44 @@ represents any child of the current thread, and which is used by the `thread_run
 ## Constructor
 `new RecvRequest(source)`
 
-# Creating the Child Threads
+# Thread Blocks
+Thread blocks are defined in the `threadblocks.js` file and behave the same as the other Blockly code generators, except that some of the Blocks
+require that the code be generated twice. See [Definitions](#definitions) for more info on this.
+
+## Run_Thread
+
+## Run_Thread_limited
+
+## Building Child Threads
+Child threads are created by building a string of correctly formatted code, converting it into a [blob](https://developer.mozilla.org/en-US/docs/Web/API/Blob)
+, passing that blob into [URL.createObjectURL()](https://developer.mozilla.org/en-US/docs/Web/API/URL/createObjectURL), and then using the resulting
+URL as the initialiser for the workers.
+
+The code that needs to be inserted into the worker is:
+* Importing the MessageHandler
+* The code for the blocks the user has placed inside the run_thread blocks - all inside of a generator function called main
+* Function and Variable definitions
+
+In addition to creating the worker code, it is also important to remember that the creation of this worker code is itself being built
+as a string inside Blockly, which means we're using strings to build a piece of code that itself is also using strings to build another
+piece of code. This can quickly get confusing, so the creation of the worker code (referring to the code using to create the worker blob), is
+handled by a separate function `generate_worker_code()`. You can see how, in the below code snippet, we are building a code string that
+sets a `_worker_code` variable with the return value of `generate_worker_code`, and how the contents returned are encapsulated in backticks
+so that characters like newlines are still part of the string. Remember when Elea executes this code the outer layer of quotes will be removed,
+so `_worker_code` will be an actual variable, and the reults of `generate_worker_code` will be treated as actual code unless we add quotes around it.
+
+```javascript
+  let code = "";
+  code += "_worker_code = `" + generate_worker_code(statements_simulation_steps, return_val) + "`;\n"
+```
+
+### String Escapes
+Because we are dealing with several layers of strings it is important that there are no special characters that would break the string encapsulation.
+There are currently two known characters that cause issues, backticks and backslashes. These characters can be safely escaped by adding a backslash
+before them, which is done by the `escape_string()` function.
+
+This issue is tracked in [Issue #3](https://github.com/CogentRedTester/elea/issues/3).
+
+### Definitions
+
+## Import Block
