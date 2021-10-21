@@ -238,5 +238,19 @@ before them, which is done by the `escape_string()` function.
 This issue is tracked in [Issue #3](https://github.com/CogentRedTester/elea/issues/3).
 
 ### Definitions
+In order for code to behave as expected in threads we need to ensure that variable and functions from the main thread are defined in all child
+threads. This so easily done as Blockly does not provide easy access to these definition strings. When functions are defined by a block, Blockly
+will save the code string in an internal array stored at `Blockly.JavaScript.definitions_`. What complicates things is that, because Blockly
+populates the array as it iterates through the blocks, any functions which are defined in blocks processed after the thread block will not have
+their definitions in the array yet. This necessitates that the code be generated twice, once to generate the function definitions, and again
+to extract those definitions for threads. Further complicating things is that Blockly will wipe the contents of `Blockly.JavaScript.definitions_`
+whenever it starts to generate code again. Luckily, Blockly does not do this in-place, instead it simply discards the previous array and sets
+`definitions_` to point to a new array. This means that the removal of the previous array is left to the JavaScript garbage collector, and hence
+by saving a reference to the array during the original code generation we can maintain a copy of the definitions.
+
+The previous definitions array is saved to the `PREV_DEFINITIONS` variable. Additionally, to reduce unnecessary computation there is a
+variable, `USING_THREADS`, which is set by the thread blocks. The 2nd generation pass will only occur when `USING_THREADS` is true.
+
+Blockly variables are also included as the first item of the definitions array.
 
 ## Import Block
