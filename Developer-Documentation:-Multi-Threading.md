@@ -204,8 +204,16 @@ Thread blocks are defined in the `threadblocks.js` file and behave the same as t
 require that the code be generated twice. See [Definitions](#definitions) for more info on this.
 
 ## Run_Thread
+The base thread block works very simply. It creates the worker initialisers, as defined in [building child threads](#building-child-threads),
+and uses a basic for loop to create x number of these threads. The IDs of the created threads are added to an array, and afterwards
+the block creates a receive request for each thread ID in order, and saves the results in the corresponding index of the output array.
 
 ## Run_Thread_limited
+The limited thread block only runs up to a specific number of threads at once. The block works the same as the standard thread block,
+but after it spawns up to the thread limit it enters a waiting loop. It makes an ANY_CHILD_SOURCE RecvRequest, and once it receives one it
+spawns the next thread and uses the recorded source of the message to save the result in the correct index of the results array. 
+
+Once all of the threads have been spawned the block does the last few receives, then deletes all the threads.
 
 ## Building Child Threads
 Child threads are created by building a string of correctly formatted code, converting it into a [blob](https://developer.mozilla.org/en-US/docs/Web/API/Blob)
@@ -254,3 +262,13 @@ variable, `USING_THREADS`, which is set by the thread blocks. The 2nd generation
 Blockly variables are also included as the first item of the definitions array.
 
 ## Import Block
+The import block allows a thread to request the value of a specific variable from its parent. It does this by sending a message with an
+`import` control code, and with the name of the variable in the `data` field. When the receiving thread receives this message the
+MessageHandler will automatically respond to the source thread with the contents of the specified variable. Because Blockly variables are
+all declared in the global scope the receiving thread can access the desired variable by simply using the name of the variable in the `self`
+object. The value is returned as a normal message to the original thread, and it is the responsibility of the code to ensure that it is received
+correctly. The current implementation looks like this:
+```JavaScript
+  code += "Handler.sendMessage(new Message(Handler.PARENT_ID, '"+input_var+"', 'import'));\n"
+  code += input_var+" = ( yield(Handler.recvRequest(new RecvRequest(Handler.PARENT_ID))) ).data;\n"
+```
