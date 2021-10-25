@@ -119,7 +119,7 @@ The reason for this is how messages are treated; when receiving a message from a
 addressed to them if the destination was set to `PARENT_ID` and if the message is from the parent it must be for them, because the parent knows all
 the IDs of its children. However, the real magic is how the `source` fields of messages are defined. This field is vital in order for a thread
 to send a response to another message, and to record which thread is printing to the console. To ensure that threads do not need to know their ID,
-the source field if a message is not set by the sending thread, but by the receiving thread. This is possible due to the ability to set unique
+the source field of a message is not set by the sending thread, but by the receiving thread. This is possible due to the ability to set unique
 message handler functions for each worker, when the workers are created we define a custom handler function that sets the source field of the message
 to that of the newly created thread, and then passes the message to the standard `Handler.handleIncomingMessage()` function.
 
